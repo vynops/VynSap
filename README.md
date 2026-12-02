@@ -141,7 +141,7 @@ Each module dashboard shows: availability %, failed transactions, queue backlog,
 - Severity-based routing to Slack, Teams, or email
 
 ### 📋 Audit Log
-- Unified audit trail for all platform actions: incidents, on-call events, automation runs, autonomous actions, settings changes, and transport approvals
+- Recorded account activity and operational actions with actor/role, timestamp, outcome, target and request-reported client IP where available
 
 ---
 
@@ -309,6 +309,21 @@ pm2 restart vynsap
 ---
 
 ## Configuration
+
+### Client-approved updates
+
+Settings now groups configuration into tabs, with release information and
+super-admin-approved update checks under **About**. Installation is disabled by default.
+Only one designated, active admin (the **super-admin**, badged on **Team**) can
+verify and approve installation; other admins can view status only. A fresh
+installation's bootstrap admin is designated automatically. Existing installations
+have none until a server operator runs, from the app directory as the app user,
+`node scripts/designate-super-admin.mjs <admin-email>` (audited; refuses non-admins,
+inactive accounts or a second super-admin). The super-admin cannot be demoted,
+deactivated or deleted from the UI/API.
+See [Updater setup and limitations](docs/updater.md) for signed GitHub packages,
+no-Git installation, trusted baseline enrollment, the independent worker,
+approval/recovery procedures and required isolated Linux acceptance testing.
 
 Optional configuration overrides live in `.env.local`. Random secrets are generated and saved to `data/.secrets.json` on first use. Settings that can be changed at runtime are stored in `data/settings.json` and editable via **Settings** in the UI.
 
@@ -552,17 +567,38 @@ Data is fetched per connection — all registered ERP systems appear in a single
 
 ### Platform Audit Log
 
-Every action taken inside VynSAP is written to the audit log:
+Instrumented actions are written to the audit log, including:
 - Incident create / update / delete
 - On-call schedule changes and escalations
-- Automation rule create / update / run
+- Scheduled automation execution
 - Autonomous proposal generate / approve / reject / apply
 - Transport create / approve / reject / release
 - Settings changes (excluding secrets)
-- User login / logout
-- Connection add / delete / test
+- User login success/failure, logout, creation, password and role/account changes
+- SQL console execution and notification-delivery outcomes
 
-The audit log is stored in `data/audit.json` and surfaced on the **Audit Log** page with timestamp, actor, action type, and target.
+The **Audit Log** page shows the latest 200 entries with local time, actor/role,
+client IP, action, full target ID and outcome. Search includes IP and target ID.
+Expand **Details** for the recorded detail, UTC timestamp, event ID and request
+method/path. Request queries, cookies, authorization headers and settings values
+are not added as request metadata. Older records cannot acquire missing IPs
+retroactively; these show **Unknown**, while new background events show **System**.
+
+Client IP capture works automatically, following VynDB: use a valid `X-Real-IP`,
+otherwise the last IP in `X-Forwarded-For`. Next.js supplies the connection address
+in `X-Forwarded-For` for direct requests when that header is absent, so no reverse
+proxy or environment flag is required. IPv4 and IPv6 are supported; missing or
+invalid addresses remain unknown rather than being guessed from the URL.
+These are request-reported addresses: forwarded headers may be supplied by clients,
+so do not use them as verified identity or authorization evidence. If a proxy is
+used, configure it to overwrite incoming IP headers with the correct client address.
+
+Storage is `data/audit.json`, retaining the latest 10,000 entries. This is a
+single-instance operational history, **not immutable/tamper-proof compliance
+storage** or a guarantee that every request/denial is logged. Existing roles can
+read it; protect access and backups according to the client's privacy/retention
+policy. Do not put credentials or sensitive SQL/prompt content in recorded action
+details. Load failures are shown explicitly rather than as an empty audit trail.
 
 ---
 

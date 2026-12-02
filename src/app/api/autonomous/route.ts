@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     const result = await askCopilotDetailed(systemPrompt, prompt)
     if (result.error) {
-      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: result.error.slice(0, 300), outcome: 'failure' })
+      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: result.error.slice(0, 300), outcome: 'failure' }, req)
       return NextResponse.json({ error: result.error }, { status: result.error.startsWith('No ') ? 503 : 502 })
     }
     const raw = result.reply
@@ -72,15 +72,15 @@ export async function POST(req: NextRequest) {
         saveProposal(prop)
         return prop
       })
-      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: `Generated ${saved.length} proposal(s)`, outcome: 'success' })
+      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: `Generated ${saved.length} proposal(s)`, outcome: 'success' }, req)
       return NextResponse.json(saved)
     } catch (error) {
-      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: `Failed to parse AI response: ${(error as Error).message}`.slice(0, 300), outcome: 'failure' })
+      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail: `Failed to parse AI response: ${(error as Error).message}`.slice(0, 300), outcome: 'failure' }, req)
       return NextResponse.json({ error: 'Failed to parse AI proposals', raw }, { status: 500 })
     }
     } catch (error) {
       const detail = `Proposal generation failed: ${(error as Error).message}`.slice(0, 300)
-      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail, outcome: 'failure' })
+      appendAudit({ actor, actorRole, action: 'generate_proposals', resource: 'autonomous-proposals', detail, outcome: 'failure' }, req)
       return NextResponse.json({ error: detail }, { status: 502 })
     }
   }

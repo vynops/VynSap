@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   }
 
   const audit = (outcome: 'success' | 'failure', detail: string) =>
-    appendAudit({ actor: auth.email, actorRole: auth.role, action: 'sql_query', resource: 'sql-console', resourceId: conn.id, detail: detail.slice(0, 300), outcome })
+    appendAudit({ actor: auth.email, actorRole: auth.role, action: 'sql_query', resource: 'sql-console', resourceId: conn.id, detail: detail.slice(0, 300), outcome }, req)
 
   const invalid = validateReadOnlySql(sql)
   if (invalid) {

@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
       resource: 'user-session',
       resourceId: session.id,
       outcome: 'success',
-    })
+    }, req)
   }
   const res = NextResponse.json({ ok: true })
   res.cookies.set('vs_token', '', { maxAge: 0, path: '/' })

@@ -39,6 +39,6 @@ export async function POST(req: NextRequest) {
     updatedAt: new Date().toISOString(),
   }
   saveSchedule(s)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'create_schedule', resource: 'oncall-schedule', resourceId: s.id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'create_schedule', resource: 'oncall-schedule', resourceId: s.id, outcome: 'success' }, req)
   return NextResponse.json(s, { status: 201 })
 }

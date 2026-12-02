@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { loadSettings, mergeSettings } from '@/lib/settings-store'
+import { appendAudit } from '@/lib/audit-store'
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, 'viewer')
@@ -20,5 +21,6 @@ export async function PATCH(req: NextRequest) {
   if (body.aiApiKey === '***' || body.aiApiKey === '***configured***') delete body.aiApiKey
   if (body.groqApiKey === '***' || body.groqApiKey === '***configured***') delete body.groqApiKey
   mergeSettings(body)
+  appendAudit({ actor: auth.email, actorRole: auth.role, action: 'update_settings', resource: 'settings', detail: 'Application settings updated; values omitted', outcome: 'success' }, req)
   return NextResponse.json({ ok: true })
 }

@@ -66,8 +66,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }]
   }
   saveIncident(updated)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'update_incident', resource: 'incident', resourceId: id, detail: `Fields: ${Object.keys(changes).join(', ')}; status: ${prev.status} -> ${updated.status}`, outcome: 'success' })
-  if (note) appendAudit({ actor: auth.name, actorRole: auth.role, action: 'add_note', resource: 'incident', resourceId: id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'update_incident', resource: 'incident', resourceId: id, detail: `Fields: ${Object.keys(changes).join(', ')}; status: ${prev.status} -> ${updated.status}`, outcome: 'success' }, req)
+  if (note) appendAudit({ actor: auth.name, actorRole: auth.role, action: 'add_note', resource: 'incident', resourceId: id, outcome: 'success' }, req)
   return NextResponse.json(updated)
 }
 
@@ -79,6 +79,6 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   if (!incident) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (incident.status !== 'resolved' && incident.status !== 'closed') return NextResponse.json({ error: 'Resolve or close the incident before deleting it' }, { status: 409 })
   deleteIncident(id)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'delete_incident', resource: 'incident', resourceId: id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'delete_incident', resource: 'incident', resourceId: id, outcome: 'success' }, req)
   return NextResponse.json({ ok: true })
 }

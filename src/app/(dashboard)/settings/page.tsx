@@ -4,6 +4,7 @@ import useSWR from 'swr'
 import { useState, useEffect } from 'react'
 import { Eye, EyeOff, Loader2, Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import AboutUpdater from '@/components/settings/AboutUpdater'
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
 
@@ -37,6 +38,7 @@ type SettingsSection = {
 }
 
 export default function SettingsPage() {
+  const [tab, setTab] = useState('General')
   const { data, isLoading, mutate } = useSWR('/api/settings', fetcher)
   const { data: copilotData, error: copilotError, isLoading: copilotUsageLoading } = useSWR('/api/copilot', fetcher, { refreshInterval: 30000 })
   const [form, setForm] = useState<Record<string, string | number>>({})
@@ -170,7 +172,29 @@ export default function SettingsPage() {
           <p className="text-sm text-slate-400 mt-0.5">Application configuration</p>
         </div>
       </div>
-      <section className="rounded-2xl bg-[#0f1629] border border-slate-800 p-5" aria-labelledby="usage-heading">
+      <div role="tablist" aria-label="Settings sections" className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
+        onKeyDown={event => {
+          const names = ['General', 'Alerts', 'AI Copilot', 'Notifications', 'About']
+          const offset = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+          if (!offset && event.key !== 'Home' && event.key !== 'End') return
+          event.preventDefault()
+          const next = event.key === 'Home' ? names[0] : event.key === 'End' ? names[names.length - 1]
+            : names[(names.indexOf(tab) + offset + names.length) % names.length]
+          setTab(next)
+          event.currentTarget.querySelector<HTMLButtonElement>(`#tab-${next.replaceAll(' ', '-')}`)?.focus()
+        }}>
+        {['General', 'Alerts', 'AI Copilot', 'Notifications', 'About'].map(name => (
+          <button key={name} type="button" role="tab" id={`tab-${name.replaceAll(' ', '-')}`}
+            aria-selected={tab === name} aria-controls="settings-panel" onClick={() => setTab(name)}
+            tabIndex={tab === name ? 0 : -1}
+            className={cn('rounded-lg px-3 py-2 text-sm font-semibold', tab === name ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white')}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="settings-panel" aria-labelledby={`tab-${tab.replaceAll(' ', '-')}`} className="space-y-6">
+      {tab === 'About' && <AboutUpdater />}
+      <section hidden={tab !== 'AI Copilot'} className="rounded-2xl bg-[#0f1629] border border-slate-800 p-5" aria-labelledby="usage-heading">
         <div className="mb-4">
           <h3 id="usage-heading" className="text-xs font-bold text-slate-400 uppercase tracking-wide">Today's AI Usage</h3>
           <p className="mt-1 text-[11px] text-slate-500">Token usage is grouped by UTC date.</p>
@@ -213,8 +237,11 @@ export default function SettingsPage() {
           </>
         )}
       </section>
-      <form onSubmit={handleSave} className="space-y-6">
-        {sections.map(section => (
+      <form hidden={tab === 'About'} onSubmit={handleSave} className="space-y-6">
+        {sections.filter(section => (({
+          General: ['General'], Alerts: ['Alert Thresholds'], 'AI Copilot': ['AI Copilot'],
+          Notifications: ['Email / SMTP', 'Notifications'],
+        } as Record<string, string[]>)[tab]?.includes(section.title))).map(section => (
           <div key={section.title} className="rounded-2xl bg-[#0f1629] border border-slate-800 p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">{section.title}</h3>
@@ -304,6 +331,7 @@ export default function SettingsPage() {
           {saved ? 'Saved!' : saving ? 'Saving…' : 'Save Settings'}
         </button>
       </form>
+      </div>
     </div>
   )
 }

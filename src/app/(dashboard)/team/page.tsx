@@ -20,6 +20,7 @@ interface TeamMember {
   role: string
   createdAt: string
   active?: boolean
+  superAdmin?: boolean
 }
 
 export default function TeamPage() {
@@ -169,13 +170,14 @@ export default function TeamPage() {
                       <span className="text-blue-400 text-xs font-bold">{u.name.charAt(0).toUpperCase()}</span>
                     </div>
                     <span className="font-medium text-white">{u.name}</span>
+                    {u.superAdmin && <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300" title="Only the super-admin can verify and approve application updates">Super Admin</span>}
                   </div>
                 </td>
                 <td className="px-4 py-3 text-slate-400 text-sm">{u.email}</td>
                 <td className="px-4 py-3">
                   <select
                     value={u.role}
-                    disabled={roleSavingId === u.id}
+                    disabled={roleSavingId === u.id || u.superAdmin}
                     onChange={e => handleRoleChange(u, e.target.value)}
                     title={`Change role for ${u.name}`}
                     className={cn('text-[10px] font-bold rounded-full px-2 py-0.5 border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60', ROLE_COLOR[u.role] ?? 'bg-slate-500/20 text-slate-400')}
@@ -186,7 +188,7 @@ export default function TeamPage() {
                   </select>
                 </td>
                 <td className="px-4 py-3">
-                  <button type="button" role="switch" aria-checked={u.active !== false} onClick={() => handleActiveToggle(u)} disabled={activeSavingId === u.id}
+                  <button type="button" role="switch" aria-checked={u.active !== false} onClick={() => handleActiveToggle(u)} disabled={activeSavingId === u.id || u.superAdmin}
                     aria-label={`${u.active === false ? 'Activate' : 'Deactivate'} ${u.name}`} title={u.active === false ? 'Activate user' : 'Deactivate user'}
                     className={cn('inline-flex h-7 min-w-24 items-center justify-center gap-2 rounded-md border px-2.5 text-[10px] font-bold transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50', u.active !== false ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20' : 'border-rose-500/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20')}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', u.active !== false ? 'bg-emerald-400' : 'bg-rose-400')} />
@@ -199,7 +201,7 @@ export default function TeamPage() {
                     <button onClick={() => { setResetUser(u); setResetPassword(''); setResetError('') }} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white" title={`Reset password for ${u.name}`}>
                       <KeyRound className="h-4 w-4" />
                     </button>
-                    <button onClick={() => { setDeleteUser(u); setDeleteError('') }} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400" title={`Delete ${u.name}`}>
+                    <button onClick={() => { setDeleteUser(u); setDeleteError('') }} disabled={u.superAdmin} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40" title={u.superAdmin ? 'The super-admin cannot be deleted' : `Delete ${u.name}`}>
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

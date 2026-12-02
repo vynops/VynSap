@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
       resourceId: user?.id,
       detail: 'Invalid credentials',
       outcome: 'failure',
-    })
+    }, req)
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
   }
   if (user.active === false) {
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       resourceId: user.id,
       detail: 'Account deactivated',
       outcome: 'failure',
-    })
+    }, req)
     return NextResponse.json({ error: 'This account has been deactivated' }, { status: 403 })
   }
   clearLoginFailures(key)
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     resource: 'user-session',
     resourceId: user.id,
     outcome: 'success',
-  })
+  }, req)
   const mustChangePassword = Boolean(user.mustChangePassword)
   const token = await signToken({ id: user.id, name: user.name, email: user.email, role: user.role, mustChangePassword })
   const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, role: user.role, mustChangePassword } })

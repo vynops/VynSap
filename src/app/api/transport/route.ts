@@ -59,19 +59,19 @@ export async function POST(req: NextRequest) {
     if (body.action === 'approve') {
       if (actorRole !== 'admin') return NextResponse.json({ error: 'Admin required' }, { status: 403 })
       list[idx].status = 'approved'; list[idx].approvedBy = actor
-      appendAudit({ actor, actorRole, action: 'approve_transport', resource: 'transport', resourceId: list[idx].id, detail: list[idx].description, outcome: 'success' })
+      appendAudit({ actor, actorRole, action: 'approve_transport', resource: 'transport', resourceId: list[idx].id, detail: list[idx].description, outcome: 'success' }, req)
     } else if (body.action === 'reject') {
       list[idx].status = 'rejected'
-      appendAudit({ actor, actorRole, action: 'reject_transport', resource: 'transport', resourceId: list[idx].id, detail: list[idx].description, outcome: 'success' })
+      appendAudit({ actor, actorRole, action: 'reject_transport', resource: 'transport', resourceId: list[idx].id, detail: list[idx].description, outcome: 'success' }, req)
     } else if (body.action === 'release') {
       if (list[idx].status !== 'approved') return NextResponse.json({ error: 'Transport must be approved first' }, { status: 400 })
       if (actorRole !== 'admin') return NextResponse.json({ error: 'Admin required' }, { status: 403 })
       list[idx].status = 'released'; list[idx].releasedBy = actor; list[idx].updatedAt = new Date().toISOString()
-      appendAudit({ actor, actorRole, action: 'apply_transport', resource: 'transport', resourceId: list[idx].id, detail: `Released to ${list[idx].targetSystem}`, outcome: 'success' })
+      appendAudit({ actor, actorRole, action: 'apply_transport', resource: 'transport', resourceId: list[idx].id, detail: `Released to ${list[idx].targetSystem}`, outcome: 'success' }, req)
       await notify({ title: `Transport ${list[idx].number} released`, body: `${list[idx].description}\nTarget: ${list[idx].targetSystem}\nReleased by: ${actor}`, severity: list[idx].aiRisk === 'high' || list[idx].aiRisk === 'critical' ? 'high' : 'info', source: 'VynSAP Transport Manager' })
     } else if (body.action === 'import') {
       list[idx].status = 'imported'; list[idx].updatedAt = new Date().toISOString()
-      appendAudit({ actor, actorRole, action: 'apply_transport', resource: 'transport', resourceId: list[idx].id, detail: `Imported to ${list[idx].targetSystem}`, outcome: 'success' })
+      appendAudit({ actor, actorRole, action: 'apply_transport', resource: 'transport', resourceId: list[idx].id, detail: `Imported to ${list[idx].targetSystem}`, outcome: 'success' }, req)
     }
 
     write(list)
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
   list.unshift(transport)
   write(list)
 
-  appendAudit({ actor: transport.owner, actorRole: (auth as { role?: string }).role ?? 'editor', action: 'create_transport', resource: 'transport', resourceId: transport.id, detail: transport.description, outcome: 'success' })
+  appendAudit({ actor: transport.owner, actorRole: (auth as { role?: string }).role ?? 'editor', action: 'create_transport', resource: 'transport', resourceId: transport.id, detail: transport.description, outcome: 'success' }, req)
 
   // Alert on high-risk transports
   if (transport.aiRisk === 'high' || transport.aiRisk === 'critical') {

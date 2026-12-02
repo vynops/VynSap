@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
-import { findUserById } from './user-store'
+import { findUserById, isSuperAdmin } from './user-store'
 import { getRuntimeSecrets } from './runtime-secrets'
 
 function secret(): Uint8Array {
@@ -69,6 +69,15 @@ export async function requireRole(
     role: currentUser.role,
     mustChangePassword: Boolean(currentUser.mustChangePassword),
   }
+}
+
+export async function requireSuperAdmin(req: NextRequest): Promise<SessionUser | NextResponse> {
+  const session = await requireRole(req, 'admin')
+  if (session instanceof NextResponse) return session
+  if (!isSuperAdmin(findUserById(session.id))) {
+    return NextResponse.json({ error: 'Super-admin access is required' }, { status: 403 })
+  }
+  return session
 }
 
 export function hashPassword(plain: string): string {

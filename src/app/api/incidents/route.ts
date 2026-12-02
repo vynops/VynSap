@@ -143,6 +143,6 @@ export async function POST(req: NextRequest) {
   })
   inc.timeline[0].by = auth.name
   saveIncident(inc)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'create_incident', resource: 'incident', resourceId: inc.id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'create_incident', resource: 'incident', resourceId: inc.id, outcome: 'success' }, req)
   return NextResponse.json(inc, { status: 201 })
 }

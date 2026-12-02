@@ -5,6 +5,7 @@ const PUBLIC = ['/login', '/api/auth/login']
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  if (pathname === '/api/updater/health') return NextResponse.next()
   if (PUBLIC.some(p => pathname.startsWith(p))) return NextResponse.next()
 
   const token = req.cookies.get('vs_token')?.value

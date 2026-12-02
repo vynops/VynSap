@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { writeFileSync } from 'atomically'
+import { isIP } from 'node:net'
 
 const FILE = path.join(process.cwd(), 'data', 'audit.json')
 
@@ -13,7 +14,7 @@ export type AuditAction =
   | 'update_settings' | 'test_integration'
   | 'create_transport' | 'approve_transport' | 'reject_transport' | 'apply_transport'
   | 'copilot_query' | 'scheduler_fire' | 'change_password' | 'reset_password'
-  | 'change_role' | 'activate_user' | 'deactivate_user' | 'delete_user'
+  | 'create_user' | 'change_role' | 'activate_user' | 'deactivate_user' | 'delete_user' | 'designate_super_admin'
   | 'notification_delivery' | 'login_success' | 'login_failure' | 'logout' | 'sql_query'
 
 export interface AuditEntry {
@@ -26,6 +27,10 @@ export interface AuditEntry {
   resourceId?: string
   detail?: string
   outcome: 'success' | 'failure'
+  source?: 'request' | 'system'
+  ipAddress?: string
+  method?: string
+  requestPath?: string
 }
 
 function read(): AuditEntry[] {
@@ -43,11 +48,20 @@ function write(list: AuditEntry[]) {
   writeFileSync(FILE, JSON.stringify(list, null, 2), 'utf8')
 }
 
-export function appendAudit(entry: Omit<AuditEntry, 'id' | 'ts'>): AuditEntry {
+export function appendAudit(entry: Omit<AuditEntry, 'id' | 'ts' | 'source' | 'ipAddress' | 'method' | 'requestPath'>, request?: Request): AuditEntry {
+  const realIp = request?.headers.get('x-real-ip')?.trim()
+  const forwarded = request?.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
+  const ipAddress = realIp && isIP(realIp) ? realIp : forwarded && isIP(forwarded) ? forwarded : undefined
   const rec: AuditEntry = {
     id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     ts: new Date().toISOString(),
     ...entry,
+    source: request ? 'request' : 'system',
+    ...(request ? {
+      ipAddress,
+      method: request.method,
+      requestPath: new URL(request.url).pathname,
+    } : {}),
   }
   const list = read()
   list.unshift(rec)

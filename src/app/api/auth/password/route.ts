@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     resourceId: user.id,
     detail: 'Password changed',
     outcome: 'success',
-  })
+  }, req)
   const token = await signToken({
     id: user.id,
     name: user.name,

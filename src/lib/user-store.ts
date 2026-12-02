@@ -12,6 +12,12 @@ export interface AppUser {
   createdAt: string
   active?: boolean
   mustChangePassword?: boolean
+  // Only the designated super-admin may verify and approve application updates.
+  superAdmin?: boolean
+}
+
+export function isSuperAdmin(user: AppUser | null | undefined): boolean {
+  return Boolean(user && user.superAdmin === true && user.role === 'admin' && user.active !== false)
 }
 
 const FILE = path.join(process.cwd(), 'data', 'users.json')
@@ -63,6 +69,8 @@ export function ensureAdminUser() {
       createdAt: new Date().toISOString(),
       active: true,
       mustChangePassword: true,
+      // Only a fresh installation's bootstrap admin is designated super-admin automatically.
+      ...(users.length === 0 ? { superAdmin: true } : {}),
     }
     users.push(admin)
     write(users)

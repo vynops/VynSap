@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start -p 3080",
     "lint": "eslint",
+    "test:updater": "node --test scripts/updater/updater.test.mjs",
+    "test:updater:http": "node scripts/updater/http-test.mjs",
+    "updater:worker": "node scripts/updater/worker.mjs",
     "test:incidents": "tsx --test scripts/incident-management.test.ts", "test:sql-guard": "tsx --test scripts/sql-guard.test.ts",
     "test:incidents:http": "node scripts/incident-http-e2e.mjs",
     "smoke:report": "node scripts/smoke-report.mjs"

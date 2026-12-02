@@ -25,7 +25,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (body.action === 'rotate') {
     const updated = rotateOnCall(id)
     if (!updated) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    appendAudit({ actor: auth.name, actorRole: auth.role, action: 'rotate_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' })
+    appendAudit({ actor: auth.name, actorRole: auth.role, action: 'rotate_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' }, req)
     return NextResponse.json(updated)
   }
 
@@ -56,7 +56,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       incident.updatedAt = esc.at
       saveIncident(incident)
     }
-    appendAudit({ actor: auth.name, actorRole: auth.role, action: 'escalate_schedule', resource: 'oncall-escalation', resourceId: esc.id, detail: `Schedule: ${id}; incident: ${incidentId || 'none'}`, outcome: 'success' })
+    appendAudit({ actor: auth.name, actorRole: auth.role, action: 'escalate_schedule', resource: 'oncall-escalation', resourceId: esc.id, detail: `Schedule: ${id}; incident: ${incidentId || 'none'}`, outcome: 'success' }, req)
     return NextResponse.json(esc)
   }
 
@@ -73,7 +73,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   }
   if (!validScheduleFields(updated)) return NextResponse.json({ error: 'Invalid schedule fields' }, { status: 400 })
   saveSchedule(updated)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'update_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'update_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' }, req)
   return NextResponse.json(updated)
 }
 
@@ -84,6 +84,6 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params
   if (!loadSchedules().some(schedule => schedule.id === id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   deleteSchedule(id)
-  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'delete_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' })
+  appendAudit({ actor: auth.name, actorRole: auth.role, action: 'delete_schedule', resource: 'oncall-schedule', resourceId: id, outcome: 'success' }, req)
   return NextResponse.json({ ok: true })
 }
