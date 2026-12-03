@@ -7,11 +7,11 @@ try {
   if (action === 'pack') {
     const [root, output, version, commit, date, compatibleBaseline, statement] = args
     if (!root || !output || !version || !commit || !date || !process.env.VYNSAP_RELEASE_PRIVATE_KEY) {
-      throw new Error('pack ROOT OUTPUT VERSION COMMIT ISO_DATE BASELINE_SHA256 COMPATIBILITY_STATEMENT; signing key required in VYNSAP_RELEASE_PRIVATE_KEY')
+      throw new Error('pack ROOT OUTPUT VERSION COMMIT ISO_DATE BASELINE_SHA256[,SHA256...] COMPATIBILITY_STATEMENT; signing key required in VYNSAP_RELEASE_PRIVATE_KEY')
     }
     const bundle = makeBundle(path.resolve(root), { version, commit, date,
       dataCompatibility: { confirmed: Boolean(compatibleBaseline && statement),
-        compatibleBaselines: compatibleBaseline ? [compatibleBaseline] : [], statement: statement ?? '' } },
+        compatibleBaselines: compatibleBaseline ? compatibleBaseline.split(',').filter(Boolean) : [], statement: statement ?? '' } },
     process.env.VYNSAP_RELEASE_PRIVATE_KEY)
     fs.writeFileSync(output, JSON.stringify(bundle), { flag: 'wx', mode: 0o600 })
     fs.writeFileSync(`${output}.manifest.json`, JSON.stringify(bundle.release, null, 2), { flag: 'wx', mode: 0o600 })

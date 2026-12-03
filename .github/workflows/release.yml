@@ -1,0 +1,50 @@
+name: Package signed release
+
+# Attaches signed vynsap-release.json and vynsap-release.json.manifest.json to each published release.
+# Requirements: repository secret VYNSAP_RELEASE_SIGNING_KEY (Ed25519 private key PEM) and the
+# line "VYNSAP_DATA_COMPATIBLE: true" in the release notes. After fixing either, re-run this job.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Sign and attach release package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          SIGNING_KEY: ${{ secrets.VYNSAP_RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          asset=vynsap-release.json
+          body=$(gh release view "$TAG" --json body --jq .body)
+          grep -q 'VYNSAP_DATA_COMPATIBLE: true' <<<"$body" ||
+            { echo "::error::Add 'VYNSAP_DATA_COMPATIBLE: true' to the release notes, then re-run this job."; exit 1; }
+          [ -n "$SIGNING_KEY" ] || { echo "::error::Repository secret VYNSAP_RELEASE_SIGNING_KEY is not set."; exit 1; }
+          # Compatible baselines: the previous signed release plus everything it was compatible with.
+          baselines=""
+          for t in $(gh release list --exclude-drafts --limit 50 --json tagName --jq '.[].tagName'); do
+            [ "$t" = "$TAG" ] && continue
+            if gh release download "$t" --pattern "$asset.manifest.json" --output "$RUNNER_TEMP/previous.json" --clobber 2>/dev/null; then
+              baselines=$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).manifest;const id=require("crypto").createHash("sha256").update(JSON.stringify(m)).digest("hex");console.log([...new Set([id,...m.dataCompatibility.compatibleBaselines])].join(","))' "$RUNNER_TEMP/previous.json")
+              break
+            fi
+          done
+          echo "Compatible baselines: ${baselines:-none (initial baseline)}"
+          VYNSAP_RELEASE_PRIVATE_KEY="$SIGNING_KEY" node scripts/updater/release.mjs pack "$GITHUB_WORKSPACE" \
+            "$RUNNER_TEMP/$asset" "$TAG" "$(git rev-parse HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$baselines" \
+            "Publisher confirmed VYNSAP_DATA_COMPATIBLE: true for $TAG."
+          sha256sum "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$asset.manifest.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$asset.manifest.json" --clobber
